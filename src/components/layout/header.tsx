@@ -18,6 +18,7 @@ import {
   SheetClose,
   SheetHeader,
   SheetTitle,
+  SheetDescription,
 } from "@/components/ui/sheet";
 import { Icons } from "@/components/icons";
 import { UserNav } from "./user-nav";
@@ -53,6 +54,9 @@ export function Header() {
                 <Icons.Logo />
               </Link>
             </SheetTitle>
+            <SheetDescription className="sr-only">
+              Main navigation menu
+            </SheetDescription>
           </SheetHeader>
           <nav className="grid gap-4 text-lg font-medium">
             {navItems.map((item) => (
