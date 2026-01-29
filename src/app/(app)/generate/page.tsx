@@ -11,12 +11,12 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { generateTestCasesFromRequirements } from "@/ai/flows/generate-test-cases-from-requirements";
-import { collection, addDoc, serverTimestamp, writeBatch } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import type { TestCase } from "@/types";
 
 export default function GeneratePage() {
-  const { user } = useAuth();
+  const { firebaseUser } = useAuth();
   const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
@@ -57,7 +57,7 @@ export default function GeneratePage() {
       return;
     }
 
-    if (!user) {
+    if (!firebaseUser) {
       toast({
         variant: "destructive",
         title: "Authentication error",
@@ -77,27 +77,6 @@ export default function GeneratePage() {
       const result = await generateTestCasesFromRequirements({ requirementsDocument });
 
       if (result.testCases && result.testCases.length > 0) {
-        const batch = writeBatch(db);
-        const testCasesCollection = collection(db, 'test-cases');
-        
-        result.testCases.forEach(title => {
-          const newTestCaseRef = addDoc(testCasesCollection, {}).id;
-          const newTestCase: Omit<TestCase, 'id'> = {
-            title: title,
-            requirement: requirementsText || file?.name || 'N/A',
-            steps: [],
-            priority: 'Medium',
-            status: 'Pending',
-            createdBy: user.uid,
-            createdAt: serverTimestamp() as any,
-            updatedAt: serverTimestamp() as any,
-          };
-          // We need a ref to set a document with a generated ID in a batch
-          // Since addDoc returns a promise, we can't easily get the ref here.
-          // Let's just add them one by one. For a large number of test cases, this is not ideal.
-          // For now, let's stick to this simpler approach.
-        });
-
         // Simplified approach: Add documents individually
         for (const title of result.testCases) {
           const newTestCase: Omit<TestCase, 'id'> = {
@@ -106,11 +85,11 @@ export default function GeneratePage() {
             steps: [],
             priority: 'Medium',
             status: 'Pending',
-            createdBy: user.uid,
+            userId: firebaseUser.uid,
             createdAt: serverTimestamp() as any,
             updatedAt: serverTimestamp() as any,
           };
-          await addDoc(collection(db, 'test-cases'), newTestCase);
+          await addDoc(collection(db, 'users', firebaseUser.uid, 'testCases'), newTestCase);
         }
 
         toast({

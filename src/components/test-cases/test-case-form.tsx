@@ -104,7 +104,7 @@ export function TestCaseForm({ testCaseToEdit, onFinished }: TestCaseFormProps) 
     try {
       if (testCaseToEdit) {
         // Update existing test case
-        const testCaseRef = doc(db, "test-cases", testCaseToEdit.id);
+        const testCaseRef = doc(db, "users", user.uid, "testCases", testCaseToEdit.id);
         const updatedData: Partial<TestCase> = {
             ...data,
             steps: data.steps.map((step, index) => ({...step, id: index + 1})),
@@ -116,12 +116,12 @@ export function TestCaseForm({ testCaseToEdit, onFinished }: TestCaseFormProps) 
         // Create new test case
         const newTestCase: Omit<TestCase, 'id'> = {
             ...data,
+            userId: user.uid,
             steps: data.steps.map((step, index) => ({...step, id: index + 1})),
-            createdBy: user.uid,
             createdAt: serverTimestamp() as any,
             updatedAt: serverTimestamp() as any,
         };
-        await addDoc(collection(db, "test-cases"), newTestCase);
+        await addDoc(collection(db, "users", user.uid, "testCases"), newTestCase);
         toast({ title: "Success", description: "Test case created successfully." });
       }
       onFinished();

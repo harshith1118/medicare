@@ -26,7 +26,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
 import { useFirestore } from "@/firebase";
-import { collection, query, where, onSnapshot, orderBy, limit } from "firebase/firestore";
+import { collection, query, onSnapshot, orderBy } from "firebase/firestore";
 import type { TestCase } from "@/types";
 import { format, formatDistanceToNow } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,8 +41,8 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!user) return;
 
-    const testCasesCol = collection(db, "test-cases");
-    const q = query(testCasesCol, where("createdBy", "==", user.uid));
+    const testCasesCol = collection(db, "users", user.uid, "testCases");
+    const q = query(testCasesCol, orderBy("updatedAt", "desc"));
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const allTestCases = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as TestCase));
@@ -55,12 +55,9 @@ export default function DashboardPage() {
       };
       setStats(newStats);
 
-      const recentQuery = query(q, orderBy("updatedAt", "desc"), limit(5));
-      onSnapshot(recentQuery, (recentSnapshot) => {
-        const recent = recentSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as TestCase));
-        setRecentActivities(recent);
-        setLoading(false);
-      });
+      const recent = allTestCases.slice(0, 5);
+      setRecentActivities(recent);
+      setLoading(false);
     });
 
     return () => unsubscribe();

@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { FileText, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { collection, query, getDocs } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { generateComplianceReport } from "@/ai/flows/generate-compliance-reports";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -73,8 +73,8 @@ export default function ReportsPage() {
 
     setLoading(true);
     try {
-      const testCasesCol = collection(db, "test-cases");
-      const q = query(testCasesCol, where("createdBy", "==", user.uid));
+      const testCasesCol = collection(db, "users", user.uid, "testCases");
+      const q = query(testCasesCol);
       const querySnapshot = await getDocs(q);
       const testCases = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 

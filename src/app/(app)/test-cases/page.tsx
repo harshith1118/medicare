@@ -41,7 +41,7 @@ import { PlusCircle, MoreHorizontal, Download, Trash2, Edit } from "lucide-react
 import { format } from 'date-fns';
 import { useAuth } from "@/hooks/use-auth";
 import { useFirestore } from "@/firebase";
-import { collection, query, where, onSnapshot, doc, deleteDoc, orderBy } from "firebase/firestore";
+import { collection, query, onSnapshot, doc, deleteDoc, orderBy } from "firebase/firestore";
 import type { TestCase } from "@/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TestCaseDialog } from "@/components/test-cases/test-case-dialog";
@@ -61,8 +61,8 @@ export default function TestCasesPage() {
     if (!user) return;
 
     setLoading(true);
-    const testCasesCollection = collection(db, "test-cases");
-    const q = query(testCasesCollection, where("createdBy", "==", user.uid), orderBy("createdAt", "desc"));
+    const testCasesCollection = collection(db, "users", user.uid, "testCases");
+    const q = query(testCasesCollection, orderBy("createdAt", "desc"));
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const cases = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as TestCase));
@@ -92,8 +92,9 @@ export default function TestCasesPage() {
   };
 
   const handleDelete = async (testCaseId: string) => {
+    if (!user) return;
     try {
-      await deleteDoc(doc(db, "test-cases", testCaseId));
+      await deleteDoc(doc(db, "users", user.uid, "testCases", testCaseId));
       toast({
         title: "Success",
         description: "Test case deleted successfully.",

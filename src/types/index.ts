@@ -16,7 +16,7 @@ export type TestCase = {
   steps: { id: number; action: string; expectedResult: string }[];
   priority: 'Low' | 'Medium' | 'High';
   status: 'Pending' | 'Pass' | 'Fail';
-  createdBy: string;
+  userId: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 };
