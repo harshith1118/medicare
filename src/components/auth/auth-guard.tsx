@@ -8,7 +8,7 @@ import { Loader2 } from "lucide-react";
 const publicPaths = ['/login', '/signup', '/forgot-password'];
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { firebaseUser, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -16,17 +16,17 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     if (!loading) {
       const pathIsPublic = publicPaths.some(p => pathname.startsWith(p));
       
-      if (!user && !pathIsPublic) {
+      if (!firebaseUser && !pathIsPublic) {
         router.push("/login");
-      } else if (user && pathIsPublic) {
+      } else if (firebaseUser && pathIsPublic) {
         router.push("/dashboard");
       }
     }
-  }, [user, loading, router, pathname]);
+  }, [firebaseUser, loading, router, pathname]);
 
   const pathIsPublic = publicPaths.some(p => pathname.startsWith(p));
   
-  if (loading || (!user && !pathIsPublic) || (user && pathIsPublic)) {
+  if (loading || (!firebaseUser && !pathIsPublic) || (firebaseUser && pathIsPublic)) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />

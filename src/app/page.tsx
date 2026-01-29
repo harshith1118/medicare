@@ -6,18 +6,18 @@ import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
 
 export default function HomePage() {
-  const { user, loading } = useAuth();
+  const { firebaseUser, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
     if (!loading) {
-      if (user) {
+      if (firebaseUser) {
         router.push("/dashboard");
       } else {
         router.push("/signup");
       }
     }
-  }, [user, loading, router]);
+  }, [firebaseUser, loading, router]);
 
   return (
     <div className="flex h-screen w-full items-center justify-center bg-background">
