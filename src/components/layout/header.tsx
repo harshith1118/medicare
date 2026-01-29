@@ -16,6 +16,8 @@ import {
   SheetContent,
   SheetTrigger,
   SheetClose,
+  SheetHeader,
+  SheetTitle,
 } from "@/components/ui/sheet";
 import { Icons } from "@/components/icons";
 import { UserNav } from "./user-nav";
@@ -42,13 +44,17 @@ export function Header() {
           </Button>
         </SheetTrigger>
         <SheetContent side="left" className="flex flex-col">
+          <SheetHeader>
+            <SheetTitle>
+              <Link
+                href="#"
+                className="mb-4 flex items-center gap-2 text-lg font-semibold"
+              >
+                <Icons.Logo />
+              </Link>
+            </SheetTitle>
+          </SheetHeader>
           <nav className="grid gap-4 text-lg font-medium">
-            <Link
-              href="#"
-              className="mb-4 flex items-center gap-2 text-lg font-semibold"
-            >
-              <Icons.Logo />
-            </Link>
             {navItems.map((item) => (
               <SheetClose asChild key={item.href}>
                 <Link
