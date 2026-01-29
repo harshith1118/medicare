@@ -1,0 +1,312 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the MediTestAI system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the user."
+        },
+        "role": {
+          "type": "string",
+          "description": "Role of the user (e.g., admin, standard user)."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "displayName"
+      ]
+    },
+    "TestCase": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TestCase",
+      "type": "object",
+      "description": "Represents a test case generated or managed within the system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the TestCase entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who created the test case. (Relationship: User 1:N TestCase)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the test case."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the test case."
+        },
+        "priority": {
+          "type": "string",
+          "description": "Priority of the test case (e.g., High, Medium, Low)."
+        },
+        "requirements": {
+          "type": "array",
+          "description": "Requirements covered by the test case",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the test case was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the test case was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "description",
+        "priority",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Requirement": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Requirement",
+      "type": "object",
+      "description": "Represents a software or system requirement.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Requirement entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who created the requirement. (Relationship: User 1:N Requirement)"
+        },
+        "text": {
+          "type": "string",
+          "description": "Textual description of the requirement."
+        },
+        "testCaseIds": {
+          "type": "array",
+          "description": "References to TestCases that validate this requirement. (Relationship: Requirement N:N TestCase)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "text"
+      ]
+    },
+    "JiraIntegration": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "JiraIntegration",
+      "type": "object",
+      "description": "Stores configuration for Jira integration for a specific user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the JiraIntegration entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who owns this Jira integration configuration. (Relationship: User 1:1 JiraIntegration)"
+        },
+        "jiraBaseUrl": {
+          "type": "string",
+          "description": "Base URL of the Jira instance."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email used for Jira authentication."
+        },
+        "apiToken": {
+          "type": "string",
+          "description": "API token used for Jira authentication."
+        },
+        "projectKey": {
+          "type": "string",
+          "description": "Jira project key."
+        },
+        "issueType": {
+          "type": "string",
+          "description": "Jira issue type to create."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "jiraBaseUrl",
+        "email",
+        "apiToken",
+        "projectKey",
+        "issueType"
+      ]
+    },
+    "AzureDevOpsIntegration": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AzureDevOpsIntegration",
+      "type": "object",
+      "description": "Stores configuration for Azure DevOps integration for a specific user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AzureDevOpsIntegration entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who owns this Azure DevOps integration configuration. (Relationship: User 1:1 AzureDevOpsIntegration)"
+        },
+        "organizationName": {
+          "type": "string",
+          "description": "Name of the Azure DevOps organization."
+        },
+        "projectName": {
+          "type": "string",
+          "description": "Name of the Azure DevOps project."
+        },
+        "personalAccessToken": {
+          "type": "string",
+          "description": "Personal Access Token for Azure DevOps authentication."
+        },
+        "workItemType": {
+          "type": "string",
+          "description": "Azure DevOps work item type to create."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "organizationName",
+        "projectName",
+        "personalAccessToken",
+        "workItemType"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information.  The userId is the Firebase Auth UID.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, matching the Firebase Auth UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/testCases/{testCaseId}",
+        "definition": {
+          "entityName": "TestCase",
+          "schema": {
+            "$ref": "#/backend/entities/TestCase"
+          },
+          "description": "Stores test cases created by the user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user who owns the test case."
+            },
+            {
+              "name": "testCaseId",
+              "description": "The unique identifier for the test case."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/requirements/{requirementId}",
+        "definition": {
+          "entityName": "Requirement",
+          "schema": {
+            "$ref": "#/backend/entities/Requirement"
+          },
+          "description": "Stores requirements created by the user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user who owns the requirement."
+            },
+            {
+              "name": "requirementId",
+              "description": "The unique identifier for the requirement."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/jiraIntegrations/{jiraIntegrationId}",
+        "definition": {
+          "entityName": "JiraIntegration",
+          "schema": {
+            "$ref": "#/backend/entities/JiraIntegration"
+          },
+          "description": "Stores Jira integration configurations for the user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user who owns the Jira integration configuration."
+            },
+            {
+              "name": "jiraIntegrationId",
+              "description": "The unique identifier for the Jira integration configuration."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/azureDevOpsIntegrations/{azureDevOpsIntegrationId}",
+        "definition": {
+          "entityName": "AzureDevOpsIntegration",
+          "schema": {
+            "$ref": "#/backend/entities/AzureDevOpsIntegration"
+          },
+          "description": "Stores Azure DevOps integration configurations for the user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user who owns the Azure DevOps integration configuration."
+            },
+            {
+              "name": "azureDevOpsIntegrationId",
+              "description": "The unique identifier for the Azure DevOps integration configuration."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure security, scalability, and ease of debugging, adhering to the principles of Authorization Independence, Clarity of Intent, DBAC, and QAPs. User-owned data is stored under the `/users/{userId}` path, ensuring easy management and security rule creation based on the authenticated user's ID. The `TestCase` and `Requirement` entities are stored as subcollections of the user document, which clearly establishes ownership. JiraIntegration and AzureDevOpsIntegration are also subcollections, enforcing a 1:1 relationship with the User. This design eliminates the need for `get()` calls in security rules, enabling atomic operations. The structure facilitates secure list operations by ensuring that each collection's documents share the same security requirements, preventing unauthorized access to data.\n\nThe denormalization strategy involves including the `userId` in each `TestCase` and `Requirement` document, which avoids hierarchical authorization dependencies. This supports QAPs by ensuring that rules don't act as filters but instead control access based on explicit data within each document. The use of explicit state modeling (though not explicitly requested) would involve using a `status` field for entities to represent their state, improving data clarity and predictability. This would complement the current structure by making state transitions clear and simplifying queries based on entity status."
+  }
+}

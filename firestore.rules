@@ -1,0 +1,146 @@
+/**
+ * Core Philosophy: This ruleset enforces a strict user-ownership model. All data is sandboxed
+ * within a user-specific data tree, ensuring that a user can only ever access their own information.
+ * This approach maximizes privacy and security by default.
+ *
+ * Data Structure: All application data is hierarchically organized under the top-level `/users`
+ * collection. Each user's data, including test cases, requirements, and integration settings,
+ * is stored in subcollections under their unique user document: `/users/{userId}/{subcollection}/{docId}`.
+ *
+ * Key Security Decisions:
+ * - User Isolation: A user's access is strictly limited to documents within their own `/users/{userId}` path.
+ * - No User Listing: It is impossible for any client to list all users in the system, protecting user privacy.
+ * - Deny by Default: Access is implicitly denied unless an explicit `allow` rule grants it.
+ * - Immutable Ownership: Once a document is created, its ownership link (the `userId` field) cannot be changed.
+ * - Profile Protection: User profile documents can be updated but not deleted by the client to prevent accidental data loss.
+ *
+ * Denormalization for Authorization: To ensure fast and simple authorization checks, a `userId` field is
+ * denormalized onto every document in every user subcollection. Security rules validate this field on
+ * every write operation, ensuring that data is always correctly associated with its owner without requiring
+ * expensive or slow `get()` calls to parent documents.
+ *
+ * Structural Segregation: The entire data model is segregated by user ID at the top level. This is the most
+ * secure and performant way to manage private user data, as it makes it impossible for queries to accidentally
+ * leak data from other users.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------------
+    // Helper Functions
+    // ------------------------------------------------------------------------
+
+    /**
+     * Returns true if the user is signed in.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Returns true if the requesting user's UID matches the provided userId.
+     * This is the primary function for enforcing the ownership model.
+     * @param userId The UID of the document owner.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Returns true if the user is the owner AND the document already exists.
+     * Used for safe update and delete operations.
+     * @param userId The UID of the document owner.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    // ------------------------------------------------------------------------
+    // Collection Rules
+    // ------------------------------------------------------------------------
+
+    /**
+     * @description Manages user profile documents. A user can create their own profile,
+     * read and update it, but cannot delete it. Listing all users is forbidden.
+     * @path /users/{userId}
+     * @allow (create) A new user with UID 'user_abc' creating their own profile at `/users/user_abc`.
+     * @deny (list) Any user attempting to list all documents in the `/users` collection.
+     * @deny (delete) A user attempting to delete their own profile document.
+     * @principle Restricts access to a user's own data tree and prevents user enumeration.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Manages test cases owned by a user. Only the owner can perform
+     * any actions (create, read, update, delete) on their own test cases.
+     * @path /users/{userId}/testCases/{testCaseId}
+     * @allow (create) User 'user_abc' creating a test case in their own subcollection.
+     * @deny (get) User 'user_xyz' attempting to read a test case from `/users/user_abc/testCases/...`.
+     * @deny (update) User 'user_abc' trying to change the `userId` on an existing test case.
+     * @principle Enforces document ownership for all operations within a user's private subcollection.
+     */
+    match /users/{userId}/testCases/{testCaseId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Manages requirements owned by a user. Only the owner can perform
+     * any actions (create, read, update, delete) on their own requirements.
+     * @path /users/{userId}/requirements/{requirementId}
+     * @allow (list) User 'user_abc' listing all requirements in their own subcollection.
+     * @deny (create) An unauthenticated user attempting to create a requirement.
+     * @deny (delete) User 'user_xyz' attempting to delete a requirement from `/users/user_abc/requirements/...`.
+     * @principle Enforces document ownership for all operations within a user's private subcollection.
+     */
+    match /users/{userId}/requirements/{requirementId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Manages Jira integration settings for a user. These are sensitive
+     * and must only be accessible by the user who owns them.
+     * @path /users/{userId}/jiraIntegrations/{jiraIntegrationId}
+     * @allow (update) User 'user_abc' updating their Jira API token.
+     * @deny (get) Any user other than 'user_abc' trying to read the Jira integration settings.
+     * @principle Protects sensitive credentials by restricting access to the document owner.
+     */
+    match /users/{userId}/jiraIntegrations/{jiraIntegrationId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Manages Azure DevOps integration settings for a user. These are sensitive
+     * and must only be accessible by the user who owns them.
+     * @path /users/{userId}/azureDevOpsIntegrations/{azureDevOpsIntegrationId}
+     * @allow (create) User 'user_abc' creating their Azure DevOps integration settings.
+     * @deny (list) User 'user_xyz' attempting to list integration settings that do not belong to them.
+     * @principle Protects sensitive credentials by restricting access to the document owner.
+     */
+    match /users/{userId}/azureDevOpsIntegrations/{azureDevOpsIntegrationId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
