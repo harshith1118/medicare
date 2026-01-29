@@ -40,7 +40,7 @@ import { Badge } from "@/components/ui/badge";
 import { PlusCircle, MoreHorizontal, Download, Trash2, Edit } from "lucide-react";
 import { format } from 'date-fns';
 import { useAuth } from "@/hooks/use-auth";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 import { collection, query, where, onSnapshot, doc, deleteDoc, orderBy } from "firebase/firestore";
 import type { TestCase } from "@/types";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -50,6 +50,7 @@ import { exportToPDF, exportToXLSX, exportToWord, exportToJSON } from "@/lib/exp
 
 export default function TestCasesPage() {
   const { user } = useAuth();
+  const db = useFirestore();
   const { toast } = useToast();
   const [testCases, setTestCases] = useState<TestCase[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,7 +79,7 @@ export default function TestCasesPage() {
     });
 
     return () => unsubscribe();
-  }, [user, toast]);
+  }, [user, toast, db]);
 
   const handleCreateNew = () => {
     setEditingTestCase(null);

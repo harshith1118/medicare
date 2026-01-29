@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/form";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 import { Loader2 } from "lucide-react";
 
 const profileFormSchema = z.object({
@@ -39,6 +39,7 @@ type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
 export function ProfileCard() {
   const { user, firebaseUser, loading: authLoading } = useAuth();
+  const db = useFirestore();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
 
@@ -60,7 +61,7 @@ export function ProfileCard() {
   }, [user, form]);
 
   const onSubmit = async (data: ProfileFormValues) => {
-    if (!user || !firebaseUser) return;
+    if (!user || !firebaseUser || !db) return;
 
     setLoading(true);
     try {

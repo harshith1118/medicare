@@ -12,11 +12,12 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { generateTestCasesFromRequirements } from "@/ai/flows/generate-test-cases-from-requirements";
 import { collection, addDoc, serverTimestamp, writeBatch } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 import type { TestCase } from "@/types";
 
 export default function GeneratePage() {
   const { user } = useAuth();
+  const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
   const [requirementsText, setRequirementsText] = useState("");

@@ -18,7 +18,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 import { Loader2 } from "lucide-react";
 
 const jiraSettingsSchema = z.object({
@@ -31,6 +31,7 @@ type JiraSettingsForm = z.infer<typeof jiraSettingsSchema>;
 
 export function JiraIntegrationCard() {
   const { user } = useAuth();
+  const db = useFirestore();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
@@ -46,7 +47,7 @@ export function JiraIntegrationCard() {
 
   useEffect(() => {
     async function fetchSettings() {
-      if (!user) return;
+      if (!user || !db) return;
       setFetching(true);
       try {
         const settingsDocRef = doc(db, "user_settings", user.uid);
@@ -66,10 +67,10 @@ export function JiraIntegrationCard() {
       }
     }
     fetchSettings();
-  }, [user, form, toast]);
+  }, [user, form, toast, db]);
 
   const onSubmit = async (data: JiraSettingsForm) => {
-    if (!user) return;
+    if (!user || !db) return;
     setLoading(true);
     try {
       const settingsDocRef = doc(db, "user_settings", user.uid);

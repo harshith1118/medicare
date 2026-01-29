@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 import { collection, query, where, onSnapshot, orderBy, limit } from "firebase/firestore";
 import type { TestCase } from "@/types";
 import { format, formatDistanceToNow } from "date-fns";
@@ -33,6 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const db = useFirestore();
   const [stats, setStats] = useState({ total: 0, passed: 0, failed: 0, pending: 0 });
   const [recentActivities, setRecentActivities] = useState<TestCase[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,7 +64,7 @@ export default function DashboardPage() {
     });
 
     return () => unsubscribe();
-  }, [user]);
+  }, [user, db]);
 
   return (
     <div className="flex flex-col gap-8">

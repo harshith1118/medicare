@@ -7,7 +7,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { useAuth } from "@/hooks/use-auth";
+import { useFirestore } from "@/firebase";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,8 @@ type UserFormValue = z.infer<typeof formSchema>;
 export function SignupForm({ className }: React.ComponentProps<"div">) {
   const router = useRouter();
   const { toast } = useToast();
+  const { auth } = useAuth();
+  const db = useFirestore();
   const [loading, setLoading] = React.useState(false);
   const form = useForm<UserFormValue>({
     resolver: zodResolver(formSchema),
@@ -55,6 +58,15 @@ export function SignupForm({ className }: React.ComponentProps<"div">) {
   });
 
   const onSubmit = async (data: UserFormValue) => {
+    if (!auth || !db) {
+      toast({
+        variant: "destructive",
+        title: "Services not available.",
+        description: "Please try again later.",
+      });
+      return;
+    }
+
     setLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(
@@ -171,7 +183,7 @@ export function SignupForm({ className }: React.ComponentProps<"div">) {
               </FormItem>
             )}
           />
-          <Button disabled={loading} className="w-full" type="submit">
+          <Button disabled={loading || !auth} className="w-full" type="submit">
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Create Account
           </Button>

@@ -15,7 +15,7 @@ import { FileText, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { collection, query, where, getDocs } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 import { generateComplianceReport } from "@/ai/flows/generate-compliance-reports";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -33,6 +33,7 @@ type StandardId = typeof standards[number]['id'];
 
 export default function ReportsPage() {
   const { user } = useAuth();
+  const db = useFirestore();
   const { toast } = useToast();
   const [selectedStandards, setSelectedStandards] = useState<Set<StandardId>>(new Set());
   const [loading, setLoading] = useState(false);

@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { useAuth } from "@/hooks/use-auth";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,7 @@ type UserFormValue = z.infer<typeof formSchema>;
 export function LoginForm({ className }: React.ComponentProps<"div">) {
   const router = useRouter();
   const { toast } = useToast();
+  const { auth } = useAuth();
   const [loading, setLoading] = React.useState(false);
   const form = useForm<UserFormValue>({
     resolver: zodResolver(formSchema),
@@ -42,6 +43,14 @@ export function LoginForm({ className }: React.ComponentProps<"div">) {
   });
 
   const onSubmit = async (data: UserFormValue) => {
+    if (!auth) {
+      toast({
+        variant: "destructive",
+        title: "Authentication service not available.",
+        description: "Please try again later.",
+      });
+      return;
+    }
     setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, data.email, data.password);
@@ -104,7 +113,7 @@ export function LoginForm({ className }: React.ComponentProps<"div">) {
               </FormItem>
             )}
           />
-          <Button disabled={loading} className="w-full" type="submit">
+          <Button disabled={loading || !auth} className="w-full" type="submit">
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Sign In
           </Button>

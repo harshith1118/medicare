@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/form";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 import { doc, setDoc, addDoc, collection, serverTimestamp } from "firebase/firestore";
 import type { TestCase } from "@/types";
 import { Loader2, PlusCircle, Trash2 } from "lucide-react";
@@ -53,6 +53,7 @@ interface TestCaseFormProps {
 
 export function TestCaseForm({ testCaseToEdit, onFinished }: TestCaseFormProps) {
   const { user } = useAuth();
+  const db = useFirestore();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
 
@@ -93,7 +94,7 @@ export function TestCaseForm({ testCaseToEdit, onFinished }: TestCaseFormProps) 
   }, [testCaseToEdit, form]);
 
   const onSubmit = async (data: TestCaseFormValues) => {
-    if (!user) {
+    if (!user || !db) {
       toast({ variant: "destructive", title: "Not authenticated" });
       return;
     }
