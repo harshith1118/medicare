@@ -16,7 +16,7 @@ import { useFirestore } from "@/firebase";
 import type { TestCase } from "@/types";
 
 export default function GeneratePage() {
-  const { firebaseUser } = useAuth();
+  const { user } = useAuth();
   const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
@@ -57,7 +57,7 @@ export default function GeneratePage() {
       return;
     }
 
-    if (!firebaseUser) {
+    if (!user) {
       toast({
         variant: "destructive",
         title: "Authentication error",
@@ -77,19 +77,18 @@ export default function GeneratePage() {
       const result = await generateTestCasesFromRequirements({ requirementsDocument });
 
       if (result.testCases && result.testCases.length > 0) {
-        // Simplified approach: Add documents individually
-        for (const title of result.testCases) {
+        for (const tc of result.testCases) {
           const newTestCase: Omit<TestCase, 'id'> = {
-            title: title,
+            title: tc.title,
             requirement: requirementsText || file?.name || 'Uploaded Document',
-            steps: [],
-            priority: 'Medium',
+            steps: tc.steps.map((step, index) => ({ ...step, id: index + 1 })),
+            priority: tc.priority,
             status: 'Pending',
-            userId: firebaseUser.uid,
+            userId: user.uid,
             createdAt: serverTimestamp() as any,
             updatedAt: serverTimestamp() as any,
           };
-          await addDoc(collection(db, 'users', firebaseUser.uid, 'testCases'), newTestCase);
+          await addDoc(collection(db, 'users', user.uid, 'testCases'), newTestCase);
         }
 
         toast({
